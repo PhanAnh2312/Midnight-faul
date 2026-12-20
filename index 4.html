@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Đứt Gãy Nửa Đêm (Midnight Fault)</title>
+<style>
+:root{--bg:#0d1113;--pn:#161c1f;--ln:#2a3438;--tx:#d6dcd8;--mu:#7e8c88;--ac:#c9a227;--rd:#c0392b;--gn:#4f9d69}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 Georgia,"Times New Roman",serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+main{max-width:760px;margin:0 auto;padding:12px}
+h1{font-size:1.3rem;margin:4px 0;letter-spacing:.02em}
+h2{font-size:1rem;margin:0 0 6px;color:var(--ac)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:2}
+.bar div{flex:1;min-width:90px;border:1px solid var(--ln);padding:6px 8px;background:var(--pn)}
+.bar b{display:block;font-size:1.3rem;font-variant-numeric:tabular-nums}
+.warn b{color:var(--rd)}
+.pn{border:1px solid var(--ln);background:var(--pn);padding:10px;margin:8px 0}
+button{font:inherit;background:#222c30;color:var(--tx);border:1px solid var(--ln);padding:8px 10px;margin:3px 3px 3px 0;cursor:pointer;border-radius:3px}
+button:hover,button:focus-visible{border-color:var(--ac);outline:none}
+button.go{border-color:var(--ac);color:var(--ac)}
+button.bad{border-color:var(--rd);color:var(--rd)}
+.fl{color:var(--mu);font-size:.85rem;margin-top:6px}
+#log p{margin:3px 0;font-size:.92rem}
+#log p:first-child{color:#fff}
+.mu{color:var(--mu);font-size:.9rem}
+.dead{color:var(--rd)}.ok{color:var(--gn)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:560px){.cols{grid-template-columns:1fr}}
+.end{padding:18px;border:1px solid var(--ac);background:var(--pn)}
+.end pre{white-space:pre-wrap;font:inherit;border-left:3px solid var(--rd);padding-left:10px;color:#e8d9d5}
+</style>
+</head>
+<body>
+<main>
+<h1>Đứt Gãy Nửa Đêm</h1>
+<div id="app"></div>
+</main>
+<script>
+// Phòng: [tên, tầng, vật phẩm tìm thấy]
+const R=[
+["Kho Lõi khoan",-1,["Chùm chìa khóa","Mảnh nhật ký"]],
+["Bảo tàng Địa chất (Sảnh)",1,["Chìa tủ kính"]],
+["Kho Dụng cụ Thực địa",1,[]],
+["Xưởng Lõi khoan",1,[]],
+["Gầm cầu thang",1,["Can xăng"]],
+["Phòng Y tế (An toàn)",1,["Bộ sơ cứu","Chai nước lọc"]],
+["Phòng nghỉ sinh viên",1,["Nẹp vai","Băng keo trong"]],
+["Nhà kho phụ",1,["Tay quay tời","Dầu bôi trơn"]],
+["Kho kỹ thuật",1,["Bugi mới","Đèn pin đội đầu"]],
+["Văn phòng Khoa",2,[]],
+["Phòng Kính hiển vi",2,[]],
+["Phòng Địa hóa",2,["Mảnh nhật ký"]],
+["Phòng Vẽ Mặt cắt",2,[]],
+["Hành lang tầng 2",2,["Thẻ nhớ macro","Kẹp gắp"]],
+["Phòng bộ môn",2,["Đầu đọc USB","Sổ nhật ký hóa chất"]],
+["Văn phòng Đoàn",2,["Pin 9V"]],
+["Lab GIS & Viễn thám",3,[]],
+["Phòng Âm thanh",3,[]],
+["Sân thượng Khí tượng",3,["Mảnh nhật ký"]],
+["Phòng trực tầng 3",3,["Giấy mật khẩu","Đèn pin chống nước"]],
+["Giảng đường 302",3,["Ổ cứng sao lưu","Cuộn dây cáp"]]
+];
+// NPC: [tên, phòng, cần, thưởng, lời khai, điểm yếu, vào tổ đội]
+const N=[
+["Phúc",10,["Thẻ nhớ macro","Đầu đọc USB"],["Đèn UV"],"Ảnh chụp trong bóng tối: bị tia UV quét trúng, Killer ôm mặt giật lùi, lộ sẹo bỏng hóa chất ở cổ tay.","uv"],
+["Nam Quang",9,["Can xăng","Bugi mới"],["Thẻ từ giảng viên","Mã cửa cuốn (4 số đầu)"],"Killer thuộc mọi đường tắt và mật mã nội bộ – chắc chắn từng làm lâu năm tại Khoa.","",1],
+["Trí",16,["Ổ cứng sao lưu","Giấy mật khẩu"],["Mã cửa cuốn (4 số cuối)","Máy dò Geophone"],"Biểu đồ rung chấn: nhịp chân trái của Killer đặt lực yếu, hơi kéo lê.","knee"],
+["Đăng Dương",2,["Bộ sơ cứu","Nẹp vai"],["Búa Estwing","Kìm cắt thép"],"Giằng co chặn cửa kho, nghe tiếng thở rít nặng nhọc qua van mặt nạ phòng độc, kèm ho dữ dội.","lung"],
+["Lê Dương",18,["Đèn pin chống nước","Chùm chìa khóa"],["Chìa khóa phòng Bảo vệ"],"Killer lục tung hồ sơ thanh tra tai nạn năm 2023 và làm rơi một phin lọc mặt nạ cũ.",""],
+["Phan Anh",17,["Cuộn dây cáp","Pin 9V"],["Bộ đàm","Bản đồ hầm kỹ thuật"],"Phổ âm thanh loa giảng đường: Killer dùng máy phát âm điện tử vì dây thanh quản đã bị hủy hoại.","",1],
+["Sinh viên (Bảo tàng)",1,["Chìa tủ kính","Băng keo trong"],["Sổ sự cố","Loa pin"],"Năm 2023 một kỹ thuật viên kỳ cựu bị tai nạn tràn axit hỏng mắt, phổi và bị ép nghỉ việc – họ tên bị xé mất.",""],
+["Sinh viên (Địa hóa)",11,["Sổ nhật ký hóa chất","Kẹp gắp"],["Bình Amoniac","Bột tạo khói"],"Killer lấy axit làm vũ khí nhưng tránh kệ Amoniac: khí kiềm xuyên phin lọc ẩm sẽ làm hắn ngạt ngay.","lung"],
+["Sinh viên (Vẽ bản đồ)",12,["Đèn pin đội đầu","Chai nước lọc"],["Đèn khò","Cồn công nghiệp"],"Ký hiệu mũi khoan đứt gãy khắc trên cửa; chòm râu rậm xù lòi ra dưới mép mặt nạ.",""],
+["Sinh viên (Lõi khoan)",3,["Tay quay tời","Dầu bôi trơn"],["Lưới cáp bảo hộ","Dây thừng tĩnh"],"Bộ đồ bảo hộ của Killer lấy từ kho cũ; giàn tời Sảnh Bảo tàng là điểm thả lưới lý tưởng.","knee"]
+];
+const WK={uv:"Mắt sợ tia UV",lung:"Phổi yếu, phụ thuộc mặt nạ (sợ Amoniac)",knee:"Đầu gối trái chấn thương"};
+const DOSSIER=`HỒ SƠ MẬT KHOA ĐỊA CHẤT
+Đối tượng: Bùi Xuân Huấn – biệt danh Huấn Râu Sì
+Chức vụ cũ: Kỹ thuật viên khoan mẫu & quản lý hầm lưu lõi đá.
+
+Năm 2023, trong đêm tăng ca xử lý lô mẫu quặng, giàn tời cũ đứt cáp, kệ lõi đá đổ sập đè nát đầu gối trái ông, kéo theo vụ vỡ bình axit HF. Khói axit ăn mòn giác mạc, phổi và dây thanh quản. Lãnh đạo cũ đổ lỗi cho "thao tác sai quy trình", cắt trợ cấp và buộc ông nghỉ việc trong im lặng.
+
+Ba năm sau, ông quay lại đúng đêm mưa bão, tự xưng Killer, đặt quy luật 3 phút một mạng – đúng khoảng thời gian năm xưa ông gào thét trong phòng thí nghiệm ngập axit mà không ai mở cửa cứu.`;
+const P2=`\n\nTái bút: "Chính người gác cửa đêm đó đã nghe thấy tiếng tôi đập cửa nhưng bỏ đi vì tưởng là tiếng gió bão..."`;
+const CRAFT=[["Bom khói Amoniac",["Bình Amoniac","Bột tạo khói","Đèn khò","Cồn công nghiệp"]],["Bẫy lưới ròng rọc",["Lưới cáp bảo hộ","Dây thừng tĩnh"]]];
+const SAFE=5,MUS=1;
+R.push(["Phòng trực cũ",1,["Chìa khóa hầm gỉ sét"]]);
+[[4,"Cầu chì"],[13,"Cầu chì"],[20,"Cầu chì"],[12,"Bản vẽ ống thông gió"],[5,"Khẩu trang lọc"],[5,"Khẩu trang lọc"],[11,"Khẩu trang lọc"],[2,"Pháo sáng"],[3,"Pháo sáng"],[14,"Cuộn băng keo cảnh báo"],[15,"Cuộn băng keo cảnh báo"],[5,"Nước điện giải"],[8,"Nước điện giải"],[19,"Nước điện giải"]].forEach(([r,x])=>R[r][2].push(x));
+let S;
+const mm=t=>String(Math.floor(t/60)).padStart(2,0)+":"+String(t%60).padStart(2,0);
+const has=a=>a.every(x=>S.inv.includes(x));
+const say=m=>{S.log.unshift(mm(S.t)+" – "+m);S.log.length=10};
+const squad=()=>N.map((n,i)=>S.st[i]==3).filter(Boolean).length;
+const saved=()=>S.st.filter(x=>x==1||x==3).length;
+
+function init(){S={t:0,r:SAFE,sp:100,lit:{},inv:[],st:N.map(_=>0),lt:N.map(_=>0),W:{},memo:[],ri:R.map(x=>[...x[2]]),log:[],nk:180,tg:null,end:null,evt:0};
+say("Mất điện, cửa cuốn khóa chặt. Giọng điện tử cất lên: cuộc đi săn bắt đầu. Cứ 3 phút một sinh viên ngoài vùng an toàn bị giết.");render()}
+
+function target(){const c=N.map((n,i)=>i).filter(i=>S.st[i]==0);if(!c.length)return null;
+ if(S.tg===null||S.st[S.tg]!=0)S.tg=c[Math.floor(Math.random()*c.length)];return S.tg}
+
+function adv(s){S.t+=s;
+ while(S.nk<=S.t&&S.nk<=1800){const v=target();if(v!==null){S.st[v]=2;say(`Killer đã sát hại ${N[v][0]} tại ${R[N[v][1]][0]}.`)}S.tg=null;S.nk+=180}
+ if(S.t>=1800)fin(0,"Đồng hồ chạm 30:00. Killer đã hoàn tất cuộc đi săn.")}
+
+function fin(k,m){if(S.end)return;S.end=[k,m]}
+
+function go(r){const d=Math.abs(R[r][1]-R[S.r][1]);let c=15+d*25;if(S.inv.includes("Chìa khóa hầm gỉ sét")&&S.r<2&&r<2)c=25;S.sp=Math.max(0,S.sp-8-d*6);if(S.sp<20)c+=15;S.r=r;adv(c);
+ if(!S.end&&squad()==2&&Math.random()<.3){S.evt=1;say("Phan Anh qua bộ đàm: Killer đang ở hành lang kế bên!")}
+ render()}
+function hide(){S.evt=0;adv(10);say("Cả tổ đội nấp im. Killer đi qua.");render()}
+function run(){S.evt=0;if(Math.random()<.5){adv(40);say("Tiếng bước chân của tổ đội 3 người bị nghe thấy. Phải chạy vòng, mất 40 giây.")}else say("Cả tổ chạy kịp, không bị phát hiện.");render()}
+
+function search(){const it=S.ri[S.r];S.inv.push(...it);say(it.length?"Nhặt được: "+it.join(", ")+".":"Không còn gì.");S.ri[S.r]=[];adv(S.lit[R[S.r][1]]?10:20);render()}
+
+function talk(i){const n=N[i];adv(15);
+ say(`${n[0]} cần: ${n[2].join(" + ")}.`);render()}
+function give(i){const n=N[i];if(!has(n[2]))return;
+ n[2].forEach(x=>S.inv.splice(S.inv.indexOf(x),1));S.inv.push(...n[3]);
+ S.st[i]=n[6]?3:1;S.memo.push(n[0]+": "+n[4]);if(n[5])S.W[n[5]]=1;
+ say(`${n[0]} tặng ${n[3].join(", ")} và kể lại điều đã thấy.${n[6]?" Cậu ấy đi cùng bạn.":" Cậu ấy rút về Phòng Y tế."}`);adv(15);render()}
+function loot(i){S.lt[i]=1;S.inv.push(...N[i][3]);say(`Nhặt vật phẩm trên người ${N[i][0]}: ${N[i][3].join(", ")}. Lời khai đã mất vĩnh viễn.`);adv(15);render()}
+
+function use(x){const i=S.inv.indexOf(x);if(i>=0)S.inv.splice(i,1)}
+function flare(){use("Pháo sáng");S.nk+=15;say("Pháo sáng xì mạnh dưới hành lang tối. Killer bị đánh lạc hướng, đợt giết kế tiếp lùi 15 giây.");render()}
+function drink(){use("Nước điện giải");S.sp=100;say("Uống nước điện giải, thể lực hồi đầy.");render()}
+function rest(){S.sp=Math.min(100,S.sp+35);say("Nghỉ trong Phòng Y tế, hồi thể lực.");adv(30);render()}
+function fuse(){use("Cầu chì");S.lit[R[S.r][1]]=1;S.nk=Math.max(S.t+10,S.nk-30);say(`Đèn tầng ${R[S.r][1]} sáng, tìm đồ nhanh hơn nhưng Killer chú ý: đợt giết kế tiếp sớm 30 giây.`);render()}
+function tape(){use("Cuộn băng keo cảnh báo");S.evt=0;adv(5);say("Buộc băng keo vào tay nắm cửa, cả tổ trốn vào tủ. Killer mất thêm 5 giây phá cửa rồi bỏ đi.");render()}
+function craft(){let m=[];CRAFT.forEach(([o,need])=>{if(has(need)){need.forEach(x=>S.inv.splice(S.inv.indexOf(x),1));S.inv.push(o);m.push(o)}});
+ say(m.length?"Chế tạo xong: "+m.join(", ")+".":"Chưa đủ nguyên liệu để chế tạo.");adv(30);render()}
+
+function exitGame(){const miss=["Mã cửa cuốn (4 số đầu)","Mã cửa cuốn (4 số cuối)","Chìa khóa phòng Bảo vệ","Kìm cắt thép","Bản đồ hầm kỹ thuật"].filter(x=>!S.inv.includes(x));
+ if(saved()<4)return say("Cần cứu ít nhất 4 người trước khi mở lối thoát."),render();
+ if(miss.length)return say("Còn thiếu: "+miss.join(", ")+"."),render();
+ fin(1,"Phan Anh báo hướng đi của Killer, Trí đọc Geophone. Cả nhóm rút qua hầm kỹ thuật, Đăng Dương cắt xích cửa thoát hiểm, bạn nhập mã 8 số và lao ra sân trường giữa mưa bão. Lực lượng chức năng đến, nhưng Killer đã biến mất qua đường cống ngầm.\n\nHồ sơ cốt truyện vẫn bị KHÓA – hãy chơi lại để bắt sống Killer.");render()}
+
+function ambush(){const need=["Đèn UV","Bom khói Amoniac","Bẫy lưới ròng rọc","Loa pin","Búa Estwing","Bộ đàm"];
+ const mk=S.inv.filter(x=>x=="Khẩu trang lọc").length,ok=mk>=3&&has(need)&&squad()==2&&N.filter((n,i)=>S.st[i]==1).length>=3&&Object.keys(S.W).length==3;
+ if(!ok){const miss=need.filter(x=>!S.inv.includes(x));
+  if(miss.length||mk<3||Object.keys(S.W).length<3||squad()<2||N.filter((n,i)=>S.st[i]==1).length<3){
+   if(!confirm("Bạn chưa đủ điều kiện (thiếu: "+(miss.concat(mk<3?["Khẩu trang lọc (cần 3)"]:[]).join(", ")||"suy luận / tổ đội / người hỗ trợ")+"). Vẫn phục kích?"))return}
+  return fin(0,"Bẫy bị phá. Killer xé lưới, vượt qua màn khói và phản công. Cả nhóm không còn đường thoát."),render()}
+ const bp=S.inv.includes("Bản vẽ ống thông gió");
+ if(!bp&&!confirm("Chưa có Bản vẽ ống thông gió: 25% đặt bom khói sai điểm. Vẫn phục kích?"))return;
+ if(!bp&&Math.random()<.25)return fin(0,"Không có bản vẽ ống thông gió, bom khói đặt sai điểm: khói tản đi, Killer thoát khỏi bẫy và phản công."),render();
+ let t="Loa pin dụ Killer vào giữa khu trưng bày hóa thạch. Phúc chiếu đèn UV làm hắn lóa mắt. Lưới ròng rọc khóa chặt chân trái. Bom khói Amoniac khiến hắn ngạt thở khuỵu xuống. Bạn, Nam Quang và Phan Anh đeo khẩu trang lọc khí lao vào, đập vỡ kính mặt nạ và khống chế hoàn toàn Killer.\n\nMặt nạ rơi xuống, lộ gương mặt sẹo, bộ râu xù và thẻ nhân viên cũ ghi tên Bùi Xuân Huấn.";
+ fin(2,t+"\n\n"+DOSSIER+(S.inv.filter(x=>x=="Mảnh nhật ký").length>=3?P2:""));render()}
+
+function render(){const a=document.getElementById("app");
+ if(S.end){document.body.style.boxShadow="none";const[k,m]=S.end;a.innerHTML=`<div class="end"><h2>${["Kết thúc thất bại","Kết thúc 1: Giải cứu & Trốn thoát","Kết thúc 2: Hợp lực bắt sống Killer"][k]}</h2><pre>${m}</pre><p class="mu">Sinh viên sống sót: ${saved()}/10</p><button class="go" onclick="init()">Chơi lại</button></div>`;return}
+ const tg=target(),cd=S.nk-S.t,pa=S.st[5]==3&&cd<=30&&tg!==null;
+ // tổ đội: Phan Anh cảnh báo
+ document.body.style.boxShadow=cd<=30?"inset 0 0 80px #6a0f0f":"none";const rn=R[S.r],here=N.map((n,i)=>i).filter(i=>N[i][1]==S.r&&S.st[i]!=1&&S.st[i]!=3);
+ let h=`<div class="bar"><div class="${cd<=30?'warn':''}">Đợt giết kế tiếp<b>${mm(Math.max(cd,0))}</b></div><div>Đồng hồ<b>${mm(S.t)}/30:00</b></div><div>Đã cứu<b>${saved()}/10</b></div><div class="${S.sp<20?'warn':''}">Thể lực<b>${S.sp}%</b></div></div>`;
+ if(pa)h+=`<div class="pn warn"><b>Phan Anh:</b> Killer sẽ tấn công <b>${R[N[tg][1]][0]}</b> trong ${cd} giây!</div>`;
+ h+=`<div class="pn"><h2>${rn[0]}</h2><span class="mu">${rn[1]<0?"Tầng hầm":"Tầng "+rn[1]}${squad()?` · Tổ đội: bạn + ${N.filter((n,i)=>S.st[i]==3).map(n=>n[0]).join(", ")}`:""}</span>`;
+ if(S.evt)h+=`<p>Tổ đội phát ra tiếng bước chân lớn. Killer ở hành lang kế bên.</p><button class="bad" onclick="hide()">Nấp ngay</button><button onclick="run()">Chạy tiếp</button>${S.inv.includes("Cuộn băng keo cảnh báo")?'<button onclick="tape()">Buộc băng keo cửa</button>':''}</div>`;
+ else{
+  here.forEach(i=>{const n=N[i];h+=`<p>`;
+   if(S.st[i]==2){h+=`<span class="dead">${n[0]} đã chết.</span> `;if(!S.lt[i])h+=`<button onclick="loot(${i})">Nhặt vật phẩm thưởng</button>`}
+   else{h+=`<b>${n[0]}</b> cần: ${n[2].map(x=>`<span class="${S.inv.includes(x)?'ok':''}">${x}</span>`).join(", ")}<br><button onclick="talk(${i})">Nói chuyện</button>`;
+    if(has(n[2]))h+=`<button class="go" onclick="give(${i})">Giao vật phẩm</button>`}
+   h+=`</p>`});
+  if(S.ri[S.r].length)h+=`<button onclick="search()">Tìm kiếm (${S.lit[rn[1]]?10:20}s)</button>`;
+  if(S.r==11||S.r==2)h+=`<button onclick="craft()">Chế tạo (30s)</button>`;
+  if(S.r==SAFE)h+=`<button onclick="rest()">Nghỉ ngơi (30s)</button>`;
+  if((S.r==9||S.r==19)&&has(["Cầu chì"])&&!S.lit[rn[1]])h+=`<button onclick="fuse()">Lắp cầu chì</button>`;
+  if(has(["Pháo sáng"]))h+=`<button onclick="flare()">Ném pháo sáng</button>`;
+  if(has(["Nước điện giải"]))h+=`<button onclick="drink()">Uống nước điện giải</button>`;
+  if(S.r==MUS)h+=`<div><button class="go" onclick="exitGame()">Nhập mã, mở cửa cuốn thoát ra</button><button class="bad" onclick="ambush()">Phục kích Killer tại đây</button></div>`;
+  h+=`</div><div class="pn"><h2>Di chuyển</h2>`;
+  [[-1,"Hầm"],[1,"Tầng 1"],[2,"Tầng 2"],[3,"Tầng 3"]].forEach(([f,l])=>{h+=`<div class="fl">${l}</div>`;R.forEach((r,i)=>{if(r[1]==f&&i!=S.r)h+=`<button onclick="go(${i})">${r[0]}</button>`})});
+  h+=`</div>`}
+ h+=`<div class="cols"><div class="pn"><h2>Sổ Suy Luận</h2>`+Object.keys(WK).map(k=>`<div class="${S.W[k]?'ok':'mu'}">${S.W[k]?'✔':'○'} ${WK[k]}</div>`).join("")+`<div class="mu" style="margin-top:6px">${S.memo.map(m=>`<p>${m}</p>`).join("")||"Chưa có lời khai."}</div></div>`;
+ h+=`<div class="pn"><h2>Vật phẩm</h2><span class="mu">${S.inv.join(", ")||"Trống"}</span></div></div>`;
+ h+=`<div class="pn" id="log">${S.log.map(l=>`<p>${l}</p>`).join("")}</div>`;
+ a.innerHTML=h}
+init();
+</script>
+</body>
+</html>
